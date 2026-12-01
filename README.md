@@ -48,6 +48,34 @@ streamlit run app.py
 
 
 
+## 🐳 Run with Docker
+
+```bash
+docker compose up --build        # then open http://localhost:8501
+```
+
+or without Compose:
+
+```bash
+docker build -t spamgpt .
+docker run -p 8501:8501 spamgpt
+```
+
+How the image is built ([Dockerfile](Dockerfile)):
+
+```mermaid
+flowchart LR
+    A["python:3.11-slim"] --> B["pip install<br/>CPU-only torch + requirements"]
+    B --> C["download weights<br/>from Hugging Face"]
+    C --> D["copy app code"]
+    D --> E["run as non-root user<br/>streamlit on :8501"]
+```
+
+- **Layer order = cache order**: dependencies and weights change rarely, so code edits rebuild in seconds.
+- **CPU-only torch**: the image is ~1 GB smaller than the default CUDA build.
+- **Weights baked in**: the container starts without network access.
+- **Non-root user and a health check** on Streamlit's `/_stcore/health` endpoint.
+
 ### Since large models can’t be pushed to GitHub, the .pth file is hosted on Hugging Face:
 ```python
 from huggingface_hub import hf_hub_download
